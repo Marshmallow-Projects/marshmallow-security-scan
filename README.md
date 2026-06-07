@@ -68,6 +68,9 @@ marshmallow-scan url https://example.com --skip-ssl --skip-redirects
 
 # Custom timeout
 marshmallow-scan url https://example.com --timeout 30
+
+# Only show WARN and FAIL findings (hide INFO/PASS)
+marshmallow-scan url https://example.com --min-severity WARN
 ```
 
 ### Scan a directory / repository
@@ -88,6 +91,9 @@ marshmallow-scan dir ./my-project --output findings.json
 # Skip specific checks
 marshmallow-scan dir . --skip-secrets
 marshmallow-scan dir . --skip-deprecated
+
+# Only show FAIL findings (useful in CI)
+marshmallow-scan dir . --min-severity FAIL
 ```
 
 ---
@@ -200,6 +206,7 @@ pytest
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for full contribution guidelines.
+See [ROADMAP.md](ROADMAP.md) for planned features and where the project is heading.
 
 ---
 
@@ -210,5 +217,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full contribution guidelines.
 ---
 
 <p align="center">
-  <strong>Powered by <a href="https://github.com/Marshmallow-Projects">Marshmallow.Projects</a> — Cybersecurity Services</strong>
+  <strong>Powered by <a href="https://marshmallow-projects.github.io">Marshmallow.Projects</a> — Cybersecurity Services</strong>
 </p>
