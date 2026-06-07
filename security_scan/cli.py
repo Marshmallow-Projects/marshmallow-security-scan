@@ -1,0 +1,183 @@
+"""CLI entry point for marshmallow-security-scan."""
+
+import sys
+import click
+import requests
+
+from .models import Report
+from .reporter import print_banner, print_report, export_json
+from .url_scanner import scan_headers, scan_redirects, scan_exposed_files, scan_ssl
+from .dir_scanner import scan_secrets, scan_deprecated_functions
+
+
+def _make_session(timeout: int) -> requests.Session:
+    session = requests.Session()
+    session.headers.update({
+        "User-Agent": "marshmallow-security-scan/1.0 (+https://github.com/Marshmallow-Projects/marshmallow-security-scan)"
+    })
+    return session
+
+
+@click.group()
+@click.version_option(package_name="marshmallow-scan")
+def cli() -> None:
+    """Marshmallow Security Scan — CLI security scanner for URLs and repositories.
+
+    \b
+    Examples:
+      marshmallow-scan url https://example.com
+      marshmallow-scan url https://example.com --fix --output report.json
+      marshmallow-scan dir ./my-project
+      marshmallow-scan dir ./my-project --fix --output findings.json
+    """
+    print_banner()
+
+
+@cli.command()
+@click.argument("url")
+@click.option(
+    "--output", "-o",
+    metavar="FILE",
+    help="Export the report as JSON to FILE.",
+)
+@click.option(
+    "--fix",
+    is_flag=True,
+    default=False,
+    help="Print remediation guidance for each finding.",
+)
+@click.option(
+    "--timeout",
+    default=10,
+    show_default=True,
+    metavar="SECONDS",
+    help="HTTP request timeout in seconds.",
+)
+@click.option(
+    "--skip-headers",
+    is_flag=True,
+    default=False,
+    help="Skip HTTP security header checks.",
+)
+@click.option(
+    "--skip-ssl",
+    is_flag=True,
+    default=False,
+    help="Skip SSL/TLS certificate checks.",
+)
+@click.option(
+    "--skip-redirects",
+    is_flag=True,
+    default=False,
+    help="Skip open redirect checks.",
+)
+@click.option(
+    "--skip-exposed",
+    is_flag=True,
+    default=False,
+    help="Skip exposed sensitive file checks.",
+)
+def url(
+    url: str,
+    output: str,
+    fix: bool,
+    timeout: int,
+    skip_headers: bool,
+    skip_ssl: bool,
+    skip_redirects: bool,
+    skip_exposed: bool,
+) -> None:
+    """Scan a URL for security vulnerabilities.
+
+    \b
+    Checks performed:
+      • Security headers (CSP, HSTS, X-Frame-Options, …)
+      • SSL/TLS certificate validity and expiry
+      • Open redirect vulnerabilities
+      • Exposed sensitive files (.env, .git, config files, …)
+    """
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+
+    session = _make_session(timeout)
+    findings = []
+
+    if not skip_headers:
+        findings.extend(scan_headers(session, url, timeout))
+
+    if not skip_ssl:
+        findings.extend(scan_ssl(url, timeout))
+
+    if not skip_redirects:
+        findings.extend(scan_redirects(session, url, timeout))
+
+    if not skip_exposed:
+        findings.extend(scan_exposed_files(session, url, timeout))
+
+    report = Report(target=url, scan_type="url", findings=findings)
+    print_report(report, show_fix=fix)
+
+    if output:
+        export_json(report, output)
+
+    fail_count = report.summary["fail"]
+    sys.exit(1 if fail_count > 0 else 0)
+
+
+@cli.command("dir")
+@click.argument("path", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option(
+    "--output", "-o",
+    metavar="FILE",
+    help="Export the report as JSON to FILE.",
+)
+@click.option(
+    "--fix",
+    is_flag=True,
+    default=False,
+    help="Print remediation guidance for each finding.",
+)
+@click.option(
+    "--skip-secrets",
+    is_flag=True,
+    default=False,
+    help="Skip hardcoded secret detection.",
+)
+@click.option(
+    "--skip-deprecated",
+    is_flag=True,
+    default=False,
+    help="Skip deprecated/vulnerable function checks.",
+)
+def dir_scan(
+    path: str,
+    output: str,
+    fix: bool,
+    skip_secrets: bool,
+    skip_deprecated: bool,
+) -> None:
+    """Scan a local directory or repository for security issues.
+
+    \b
+    Checks performed:
+      • Hardcoded secrets (API keys, tokens, passwords, private keys, …)
+      • Deprecated or vulnerable functions (eval, pickle, MD5, shell injection, …)
+
+    PATH defaults to the current directory.
+    """
+    findings = []
+
+    if not skip_secrets:
+        findings.extend(scan_secrets(path))
+
+    if not skip_deprecated:
+        findings.extend(scan_deprecated_functions(path))
+
+    report = Report(target=path, scan_type="directory", findings=findings)
+    print_report(report, show_fix=fix)
+
+    if output:
+        export_json(report, output)
+
+    fail_count = report.summary["fail"]
+    sys.exit(1 if fail_count > 0 else 0)
