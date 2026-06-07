@@ -124,6 +124,9 @@ def _print_summary(report: Report) -> None:
     else:
         console.print("\n  [bold green]✔ All checks passed![/bold green]")
 
+    if report.elapsed is not None:
+        console.print(f"  [dim]Completed in {report.elapsed:.2f}s[/dim]")
+
     console.print()
 
 

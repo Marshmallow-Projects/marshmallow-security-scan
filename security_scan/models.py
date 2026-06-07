@@ -35,6 +35,7 @@ class Report:
     scan_type: str
     findings: list[Finding] = field(default_factory=list)
     timestamp: str = field(default_factory=lambda: datetime.datetime.utcnow().isoformat() + "Z")
+    elapsed: Optional[float] = None
 
     @property
     def summary(self) -> dict:
@@ -47,10 +48,13 @@ class Report:
         }
 
     def to_dict(self) -> dict:
-        return {
+        d: dict = {
             "target": self.target,
             "scan_type": self.scan_type,
             "timestamp": self.timestamp,
             "summary": self.summary,
             "findings": [f.to_dict() for f in self.findings],
         }
+        if self.elapsed is not None:
+            d["elapsed_seconds"] = round(self.elapsed, 3)
+        return d
