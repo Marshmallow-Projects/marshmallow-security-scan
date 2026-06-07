@@ -61,6 +61,36 @@ SECRET_PATTERNS: list[tuple[str, str, str]] = [
         "SMTP Password",
         "Move to environment variables.",
     ),
+    (
+        r"sk-ant-[A-Za-z0-9\-_]{80,}",
+        "Anthropic API Key",
+        "Revoke in Anthropic console (console.anthropic.com) and regenerate.",
+    ),
+    (
+        r"hf_[A-Za-z0-9]{34,}",
+        "Hugging Face Token",
+        "Revoke in Hugging Face → Settings → Access Tokens.",
+    ),
+    (
+        r"npm_[A-Za-z0-9]{36}",
+        "npm Access Token",
+        "Revoke in npmjs.com → Access Tokens.",
+    ),
+    (
+        r"(?i)cloudflare[_\-]?(?:api[_\-]?)?(?:key|token)\s*[=:]\s*['\"]([A-Za-z0-9_\-]{37,})['\"]",
+        "Cloudflare API Token",
+        "Revoke in Cloudflare → My Profile → API Tokens.",
+    ),
+    (
+        r"(?i)azure[_\-]?(?:storage[_\-]?)?(?:account[_\-]?)?key\s*[=:]\s*['\"]([A-Za-z0-9+/=]{86,88})['\"]",
+        "Azure Storage Account Key",
+        "Rotate in Azure Portal → Storage Account → Access Keys.",
+    ),
+    (
+        r"(?i)digitalocean[_\-]?(?:api[_\-]?)?token\s*[=:]\s*['\"]([a-f0-9]{64})['\"]",
+        "DigitalOcean API Token",
+        "Revoke in DigitalOcean → API → Tokens.",
+    ),
 ]
 
 SKIP_EXTENSIONS: set[str] = {

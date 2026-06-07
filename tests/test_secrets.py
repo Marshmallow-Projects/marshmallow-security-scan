@@ -97,6 +97,28 @@ class TestSkipDirs:
         assert not any(f.severity == Severity.FAIL for f in findings)
 
 
+class TestNewProviders:
+    def test_anthropic_key_detected(self, tmp_repo):
+        key = "sk-ant-" + "A" * 90
+        write_file(tmp_repo, "ai.py", f"ANTHROPIC_KEY = '{key}'\n")
+        findings = scan_secrets(str(tmp_repo))
+        assert any("Anthropic" in f.check_name for f in findings)
+
+    def test_huggingface_token_detected(self, tmp_repo):
+        # Constructed programmatically so static scanners don't flag the test file
+        token = "hf_" + "A" * 34
+        write_file(tmp_repo, "ml.py", f"HF_TOKEN = '{token}'\n")
+        findings = scan_secrets(str(tmp_repo))
+        assert any("Hugging Face" in f.check_name for f in findings)
+
+    def test_npm_token_detected(self, tmp_repo):
+        # Constructed programmatically so static scanners don't flag the test file
+        token = "npm_" + "B" * 36
+        write_file(tmp_repo, ".npmrc", f"//registry.npmjs.org/:_authToken={token}\n")
+        findings = scan_secrets(str(tmp_repo))
+        assert any("npm" in f.check_name for f in findings)
+
+
 class TestRedaction:
     def test_secrets_are_redacted_in_detail(self, tmp_repo):
         write_file(tmp_repo, "config.py", "API_KEY = 'sk-abcdefghijklmnopqrstuvwxyz123456'\n")
