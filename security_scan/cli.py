@@ -1,14 +1,31 @@
 """CLI entry point for marshmallow-security-scan."""
 
 import sys
+import time
 
 import click
 import requests
 
 from .dir_scanner import scan_deprecated_functions, scan_secrets
-from .models import Report
+from .models import Report, Severity
 from .reporter import export_json, print_banner, print_report
 from .url_scanner import scan_exposed_files, scan_headers, scan_redirects, scan_ssl
+
+_SEVERITY_ORDER = [Severity.INFO, Severity.PASS, Severity.WARN, Severity.FAIL]
+_SEVERITY_CHOICES = click.Choice(["INFO", "PASS", "WARN", "FAIL"], case_sensitive=False)
+
+
+def _filter_findings(report: Report, min_severity: str) -> Report:
+    threshold = Severity(min_severity.upper())
+    cutoff = _SEVERITY_ORDER.index(threshold)
+    filtered = [f for f in report.findings if _SEVERITY_ORDER.index(f.severity) >= cutoff]
+    return Report(
+        target=report.target,
+        scan_type=report.scan_type,
+        findings=filtered,
+        timestamp=report.timestamp,
+        elapsed=report.elapsed,
+    )
 
 
 def _make_session(timeout: int) -> requests.Session:
@@ -81,6 +98,13 @@ def cli() -> None:
     default=False,
     help="Skip exposed sensitive file checks.",
 )
+@click.option(
+    "--min-severity",
+    default="INFO",
+    show_default=True,
+    type=_SEVERITY_CHOICES,
+    help="Only show findings at or above this severity level.",
+)
 def url(
     url: str,
     output: str,
@@ -90,6 +114,7 @@ def url(
     skip_ssl: bool,
     skip_redirects: bool,
     skip_exposed: bool,
+    min_severity: str,
 ) -> None:
     """Scan a URL for security vulnerabilities.
 
@@ -105,6 +130,7 @@ def url(
 
     session = _make_session(timeout)
     findings = []
+    start = time.monotonic()
 
     if not skip_headers:
         findings.extend(scan_headers(session, url, timeout))
@@ -118,8 +144,10 @@ def url(
     if not skip_exposed:
         findings.extend(scan_exposed_files(session, url, timeout))
 
-    report = Report(target=url, scan_type="url", findings=findings)
-    print_report(report, show_fix=fix)
+    elapsed = time.monotonic() - start
+    report = Report(target=url, scan_type="url", findings=findings, elapsed=elapsed)
+    display_report = _filter_findings(report, min_severity) if min_severity.upper() != "INFO" else report
+    print_report(display_report, show_fix=fix)
 
     if output:
         export_json(report, output)
@@ -154,12 +182,20 @@ def url(
     default=False,
     help="Skip deprecated/vulnerable function checks.",
 )
+@click.option(
+    "--min-severity",
+    default="INFO",
+    show_default=True,
+    type=_SEVERITY_CHOICES,
+    help="Only show findings at or above this severity level.",
+)
 def dir_scan(
     path: str,
     output: str,
     fix: bool,
     skip_secrets: bool,
     skip_deprecated: bool,
+    min_severity: str,
 ) -> None:
     """Scan a local directory or repository for security issues.
 
@@ -171,6 +207,7 @@ def dir_scan(
     PATH defaults to the current directory.
     """
     findings = []
+    start = time.monotonic()
 
     if not skip_secrets:
         findings.extend(scan_secrets(path))
@@ -178,8 +215,10 @@ def dir_scan(
     if not skip_deprecated:
         findings.extend(scan_deprecated_functions(path))
 
-    report = Report(target=path, scan_type="directory", findings=findings)
-    print_report(report, show_fix=fix)
+    elapsed = time.monotonic() - start
+    report = Report(target=path, scan_type="directory", findings=findings, elapsed=elapsed)
+    display_report = _filter_findings(report, min_severity) if min_severity.upper() != "INFO" else report
+    print_report(display_report, show_fix=fix)
 
     if output:
         export_json(report, output)
