@@ -1,7 +1,7 @@
 """Check for sensitive files accidentally exposed on the web server."""
 
-from typing import List
-from urllib.parse import urlparse, urljoin
+from urllib.parse import urljoin, urlparse
+
 import requests
 
 from ..models import Finding, Severity
@@ -70,10 +70,10 @@ def _looks_sensitive(content: bytes) -> bool:
     return any(sig in content for sig in CONTENT_SIGNATURES)
 
 
-def scan_exposed_files(session: requests.Session, url: str, timeout: int = 10) -> List[Finding]:
-    findings: List[Finding] = []
+def scan_exposed_files(session: requests.Session, url: str, timeout: int = 10) -> list[Finding]:
+    findings: list[Finding] = []
     base = _base_url(url)
-    exposed: List[str] = []
+    exposed: list[str] = []
 
     for path, label, severity in SENSITIVE_PATHS:
         probe = urljoin(base + "/", path)
@@ -87,27 +87,31 @@ def scan_exposed_files(session: requests.Session, url: str, timeout: int = 10) -
             has_secrets = _looks_sensitive(content_snippet)
             effective_severity = Severity.FAIL if has_secrets else severity
 
-            findings.append(Finding(
-                check_name="Exposed File",
-                severity=effective_severity,
-                description=f"{label} is publicly accessible: /{path}",
-                detail=(
-                    f"HTTP {r.status_code} at {probe}"
-                    + (" — file appears to contain credentials or keys" if has_secrets else "")
-                ),
-                remediation=(
-                    f"Remove or restrict access to /{path}.\n"
-                    "Add the file to .gitignore and configure your web server to deny access.\n"
-                    "If credentials were exposed, rotate them immediately."
-                ),
-            ))
+            findings.append(
+                Finding(
+                    check_name="Exposed File",
+                    severity=effective_severity,
+                    description=f"{label} is publicly accessible: /{path}",
+                    detail=(
+                        f"HTTP {r.status_code} at {probe}"
+                        + (" — file appears to contain credentials or keys" if has_secrets else "")
+                    ),
+                    remediation=(
+                        f"Remove or restrict access to /{path}.\n"
+                        "Add the file to .gitignore and configure your web server to deny access.\n"
+                        "If credentials were exposed, rotate them immediately."
+                    ),
+                )
+            )
             exposed.append(path)
 
     if not exposed:
-        findings.append(Finding(
-            check_name="Exposed Files",
-            severity=Severity.PASS,
-            description=f"No sensitive files detected in {len(SENSITIVE_PATHS)} common paths checked",
-        ))
+        findings.append(
+            Finding(
+                check_name="Exposed Files",
+                severity=Severity.PASS,
+                description=f"No sensitive files detected in {len(SENSITIVE_PATHS)} common paths checked",
+            )
+        )
 
     return findings

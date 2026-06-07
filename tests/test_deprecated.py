@@ -1,8 +1,9 @@
 """Tests for deprecated/vulnerable function scanner."""
 
 import textwrap
-import pytest
 from pathlib import Path
+
+import pytest
 
 from security_scan.dir_scanner.deprecated import scan_deprecated_functions
 from security_scan.models import Severity
@@ -94,8 +95,7 @@ class TestTypeScriptRules:
 
 class TestCleanCode:
     def test_clean_python_returns_pass(self, tmp_repo):
-        write_file(tmp_repo, "clean.py",
-                   "import hashlib\nh = hashlib.sha256(b'data').hexdigest()\n")
+        write_file(tmp_repo, "clean.py", "import hashlib\nh = hashlib.sha256(b'data').hexdigest()\n")
         findings = scan_deprecated_functions(str(tmp_repo))
         assert any(f.severity == Severity.PASS for f in findings)
 

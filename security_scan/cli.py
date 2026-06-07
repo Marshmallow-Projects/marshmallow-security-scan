@@ -1,20 +1,23 @@
 """CLI entry point for marshmallow-security-scan."""
 
 import sys
+
 import click
 import requests
 
+from .dir_scanner import scan_deprecated_functions, scan_secrets
 from .models import Report
-from .reporter import print_banner, print_report, export_json
-from .url_scanner import scan_headers, scan_redirects, scan_exposed_files, scan_ssl
-from .dir_scanner import scan_secrets, scan_deprecated_functions
+from .reporter import export_json, print_banner, print_report
+from .url_scanner import scan_exposed_files, scan_headers, scan_redirects, scan_ssl
 
 
 def _make_session(timeout: int) -> requests.Session:
     session = requests.Session()
-    session.headers.update({
-        "User-Agent": "marshmallow-security-scan/1.0 (+https://github.com/Marshmallow-Projects/marshmallow-security-scan)"
-    })
+    session.headers.update(
+        {
+            "User-Agent": "marshmallow-security-scan/1.0 (+https://github.com/Marshmallow-Projects/marshmallow-security-scan)"
+        }
+    )
     return session
 
 
@@ -36,7 +39,8 @@ def cli() -> None:
 @cli.command()
 @click.argument("url")
 @click.option(
-    "--output", "-o",
+    "--output",
+    "-o",
     metavar="FILE",
     help="Export the report as JSON to FILE.",
 )
@@ -127,7 +131,8 @@ def url(
 @cli.command("dir")
 @click.argument("path", default=".", type=click.Path(exists=True, file_okay=False))
 @click.option(
-    "--output", "-o",
+    "--output",
+    "-o",
     metavar="FILE",
     help="Export the report as JSON to FILE.",
 )

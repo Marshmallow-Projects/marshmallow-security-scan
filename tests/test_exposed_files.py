@@ -1,11 +1,11 @@
 """Tests for exposed sensitive file scanner."""
 
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+
 import requests
 
-from security_scan.url_scanner.exposed_files import scan_exposed_files, _base_url, _looks_sensitive
 from security_scan.models import Severity
+from security_scan.url_scanner.exposed_files import _base_url, _looks_sensitive, scan_exposed_files
 
 
 def _make_session_with_responses(url_status_map: dict) -> requests.Session:
@@ -47,18 +47,22 @@ class TestLooksSensitive:
 class TestExposedFileScanner:
     def test_env_file_exposed_is_fail(self):
         base = "https://example.com"
-        session = _make_session_with_responses({
-            f"{base}/.env": (200, b"DB_PASSWORD=hunter2\nSECRET_KEY=abc123"),
-        })
+        session = _make_session_with_responses(
+            {
+                f"{base}/.env": (200, b"DB_PASSWORD=hunter2\nSECRET_KEY=abc123"),
+            }
+        )
         findings = scan_exposed_files(session, base)
         assert any(f.severity == Severity.FAIL for f in findings)
         assert any(".env" in (f.detail or "") for f in findings)
 
     def test_git_config_exposed_is_fail(self):
         base = "https://example.com"
-        session = _make_session_with_responses({
-            f"{base}/.git/config": (200, b"[core]\n\trepositoryformatversion = 0"),
-        })
+        session = _make_session_with_responses(
+            {
+                f"{base}/.git/config": (200, b"[core]\n\trepositoryformatversion = 0"),
+            }
+        )
         findings = scan_exposed_files(session, base)
         assert any(f.severity in (Severity.FAIL, Severity.WARN) for f in findings)
 
@@ -84,9 +88,11 @@ class TestExposedFileScanner:
 
     def test_exposed_file_has_remediation(self):
         base = "https://example.com"
-        session = _make_session_with_responses({
-            f"{base}/.env": (200, b"API_KEY=test"),
-        })
+        session = _make_session_with_responses(
+            {
+                f"{base}/.env": (200, b"API_KEY=test"),
+            }
+        )
         findings = scan_exposed_files(session, base)
         fail_findings = [f for f in findings if f.severity == Severity.FAIL]
         assert all(f.remediation is not None for f in fail_findings)

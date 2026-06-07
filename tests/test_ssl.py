@@ -1,12 +1,10 @@
 """Tests for SSL/TLS certificate scanner."""
 
-import ssl
-import pytest
-from unittest.mock import patch, MagicMock
 import datetime
+from unittest.mock import patch
 
-from security_scan.url_scanner.ssl_check import scan_ssl, _get_cert_info
 from security_scan.models import Severity
+from security_scan.url_scanner.ssl_check import scan_ssl
 
 
 def _make_cert(days_until_expiry: int, hostname: str = "example.com") -> dict:

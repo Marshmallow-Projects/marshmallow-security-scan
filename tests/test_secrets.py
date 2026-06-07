@@ -1,9 +1,9 @@
 """Tests for hardcoded secret detector."""
 
-import os
 import textwrap
-import pytest
 from pathlib import Path
+
+import pytest
 
 from security_scan.dir_scanner.secrets import scan_secrets
 from security_scan.models import Severity
@@ -28,8 +28,7 @@ class TestAwsKeys:
         assert any("AWS" in f.check_name for f in findings)
 
     def test_aws_secret_key_detected(self, tmp_repo):
-        write_file(tmp_repo, "settings.py",
-                   "aws_secret_access_key = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'\n")
+        write_file(tmp_repo, "settings.py", "aws_secret_access_key = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'\n")
         findings = scan_secrets(str(tmp_repo))
         assert any(f.severity == Severity.FAIL for f in findings)
 
@@ -60,16 +59,16 @@ class TestPasswords:
         assert any("Password" in f.check_name for f in findings)
 
     def test_database_url_detected(self, tmp_repo):
-        write_file(tmp_repo, "config.py",
-                   'DATABASE_URL = "postgresql://user:pass@localhost/mydb"\n')
+        write_file(tmp_repo, "config.py", 'DATABASE_URL = "postgresql://user:pass@localhost/mydb"\n')
         findings = scan_secrets(str(tmp_repo))
         assert any(f.severity == Severity.FAIL for f in findings)
 
 
 class TestPrivateKeys:
     def test_pem_private_key_detected(self, tmp_repo):
-        write_file(tmp_repo, "key.pem",
-                   "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQ...\n-----END RSA PRIVATE KEY-----\n")
+        write_file(
+            tmp_repo, "key.pem", "-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQ...\n-----END RSA PRIVATE KEY-----\n"
+        )
         findings = scan_secrets(str(tmp_repo))
         assert any("Private Key" in f.check_name for f in findings)
 

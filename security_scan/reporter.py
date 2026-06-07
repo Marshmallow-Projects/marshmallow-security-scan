@@ -2,16 +2,14 @@
 
 import json
 from pathlib import Path
-from typing import Optional
 
-from rich.console import Console
-from rich.table import Table
-from rich.panel import Panel
-from rich.text import Text
 from rich import box
+from rich.console import Console
+from rich.panel import Panel
 from rich.rule import Rule
+from rich.table import Table
 
-from .models import Report, Finding, Severity
+from .models import Report, Severity
 
 console = Console()
 
@@ -20,13 +18,6 @@ SEVERITY_STYLES = {
     Severity.WARN: ("[bold yellow]WARN[/bold yellow]", "yellow"),
     Severity.FAIL: ("[bold red]FAIL[/bold red]", "red"),
     Severity.INFO: ("[bold blue]INFO[/bold blue]", "blue"),
-}
-
-SEVERITY_ICONS = {
-    Severity.PASS: "✔",
-    Severity.WARN: "⚠",
-    Severity.FAIL: "✖",
-    Severity.INFO: "ℹ",
 }
 
 BANNER = r"""
@@ -48,8 +39,7 @@ BANNER = r"""
 def print_banner() -> None:
     console.print(BANNER, style="bold blue")
     console.print(
-        "  [dim]Powered by[/dim] [bold cyan]Marshmallow.Projects[/bold cyan] "
-        "[dim]— Cybersecurity Services[/dim]\n"
+        "  [dim]Powered by[/dim] [bold cyan]Marshmallow.Projects[/bold cyan] [dim]— Cybersecurity Services[/dim]\n"
     )
 
 
@@ -71,7 +61,6 @@ def print_report(report: Report, show_fix: bool = False) -> None:
 
     for finding in report.findings:
         badge, row_style = SEVERITY_STYLES[finding.severity]
-        icon = SEVERITY_ICONS[finding.severity]
         table.add_row(
             badge,
             f"[bold]{finding.check_name}[/bold]",
@@ -131,10 +120,7 @@ def _print_summary(report: Report) -> None:
             "Run with [bold]--fix[/bold] for remediation steps."
         )
     elif warn_c > 0:
-        console.print(
-            f"\n  [bold yellow]⚠ {warn_c} warning(s) found.[/bold yellow] "
-            "Review and address where possible."
-        )
+        console.print(f"\n  [bold yellow]⚠ {warn_c} warning(s) found.[/bold yellow] Review and address where possible.")
     else:
         console.print("\n  [bold green]✔ All checks passed![/bold green]")
 

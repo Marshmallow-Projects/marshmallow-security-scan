@@ -1,7 +1,7 @@
+import datetime
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, List
-import datetime
+from typing import Optional
 
 
 class Severity(str, Enum):
@@ -33,10 +33,8 @@ class Finding:
 class Report:
     target: str
     scan_type: str
-    findings: List[Finding] = field(default_factory=list)
-    timestamp: str = field(
-        default_factory=lambda: datetime.datetime.utcnow().isoformat() + "Z"
-    )
+    findings: list[Finding] = field(default_factory=list)
+    timestamp: str = field(default_factory=lambda: datetime.datetime.utcnow().isoformat() + "Z")
 
     @property
     def summary(self) -> dict:

@@ -1,11 +1,11 @@
 """Tests for open redirect scanner."""
 
-import pytest
 from unittest.mock import MagicMock
+
 import requests
 
-from security_scan.url_scanner.redirects import scan_redirects, _inject_redirect
 from security_scan.models import Severity
+from security_scan.url_scanner.redirects import _inject_redirect, scan_redirects
 
 
 def _make_session(status_code=200, location="") -> requests.Session:

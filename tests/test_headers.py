@@ -1,11 +1,11 @@
 """Tests for HTTP security header scanner."""
 
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
+
 import requests
 
-from security_scan.url_scanner.headers import scan_headers
 from security_scan.models import Severity
+from security_scan.url_scanner.headers import scan_headers
 
 
 def _make_session(headers: dict) -> requests.Session:

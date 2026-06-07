@@ -1,14 +1,13 @@
 """Scan source files for hardcoded secrets using regex patterns."""
 
-import re
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple, Set
 
 from ..models import Finding, Severity
 
-SECRET_PATTERNS: List[Tuple[str, str, str]] = [
+SECRET_PATTERNS: list[tuple[str, str, str]] = [
     # pattern, label, remediation hint
     (r"AKIA[0-9A-Z]{16}", "AWS Access Key ID", "Rotate the key in AWS IAM immediately."),
     (
@@ -27,7 +26,11 @@ SECRET_PATTERNS: List[Tuple[str, str, str]] = [
     (r"AC[a-z0-9]{32}", "Twilio Account SID", "Revoke in Twilio console."),
     (r"EAACEdEose0cBA[0-9A-Za-z]+", "Facebook Access Token", "Invalidate in Facebook Developer portal."),
     (r"AIza[0-9A-Za-z\-_]{35}", "Google API Key", "Rotate in Google Cloud Console → Credentials."),
-    (r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY", "PEM Private Key", "Remove immediately. Rotate all certificates using this key."),
+    (
+        r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY",
+        "PEM Private Key",
+        "Remove immediately. Rotate all certificates using this key.",
+    ),
     (
         r"(?i)(?:database[_\-]?url|db[_\-]?url)\s*[=:]\s*['\"]?((?:mysql|postgresql|postgres|mongodb|redis|mssql):\/\/[^\s'\"]+)['\"]?",
         "Database Connection String",
@@ -53,19 +56,55 @@ SECRET_PATTERNS: List[Tuple[str, str, str]] = [
         "Hardcoded Token",
         "Move tokens to environment variables and refresh them.",
     ),
-    (r"(?i)smtp[_\-]?pass(?:word)?\s*[=:]\s*['\"]([^'\"\s]{6,})['\"]", "SMTP Password", "Move to environment variables."),
+    (
+        r"(?i)smtp[_\-]?pass(?:word)?\s*[=:]\s*['\"]([^'\"\s]{6,})['\"]",
+        "SMTP Password",
+        "Move to environment variables.",
+    ),
 ]
 
-SKIP_EXTENSIONS: Set[str] = {
-    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".woff", ".woff2",
-    ".ttf", ".eot", ".otf", ".mp4", ".mp3", ".pdf", ".zip", ".tar", ".gz",
-    ".pyc", ".class", ".so", ".dylib", ".dll", ".exe", ".bin",
-    ".lock", ".sum",
+SKIP_EXTENSIONS: set[str] = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".svg",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".otf",
+    ".mp4",
+    ".mp3",
+    ".pdf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".pyc",
+    ".class",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".bin",
+    ".lock",
+    ".sum",
 }
 
-SKIP_DIRS: Set[str] = {
-    ".git", "node_modules", "__pycache__", ".tox", ".venv", "venv",
-    "env", ".env", "dist", "build", "vendor", ".cache",
+SKIP_DIRS: set[str] = {
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".tox",
+    ".venv",
+    "venv",
+    "env",
+    ".env",
+    "dist",
+    "build",
+    "vendor",
+    ".cache",
 }
 
 MAX_FILE_SIZE = 1 * 1024 * 1024  # 1 MB
@@ -86,8 +125,8 @@ def _redact(match: str) -> str:
     return match[:4] + "***" + match[-4:]
 
 
-def _scan_file(path: Path, compiled_patterns: list) -> List[SecretHit]:
-    hits: List[SecretHit] = []
+def _scan_file(path: Path, compiled_patterns: list) -> list[SecretHit]:
+    hits: list[SecretHit] = []
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except (OSError, PermissionError):
@@ -98,26 +137,27 @@ def _scan_file(path: Path, compiled_patterns: list) -> List[SecretHit]:
             m = compiled.search(line)
             if m:
                 matched_text = m.group(0)
-                hits.append(SecretHit(
-                    file=str(path),
-                    line_no=line_no,
-                    label=label,
-                    match=_redact(matched_text),
-                    remediation=remediation,
-                ))
+                hits.append(
+                    SecretHit(
+                        file=str(path),
+                        line_no=line_no,
+                        label=label,
+                        match=_redact(matched_text),
+                        remediation=remediation,
+                    )
+                )
     return hits
 
 
-def scan_secrets(directory: str) -> List[Finding]:
-    findings: List[Finding] = []
+def scan_secrets(directory: str) -> list[Finding]:
+    findings: list[Finding] = []
     root = Path(directory).resolve()
 
     compiled_patterns = [
-        (pattern, label, remediation, re.compile(pattern))
-        for pattern, label, remediation in SECRET_PATTERNS
+        (pattern, label, remediation, re.compile(pattern)) for pattern, label, remediation in SECRET_PATTERNS
     ]
 
-    all_hits: List[SecretHit] = []
+    all_hits: list[SecretHit] = []
     files_scanned = 0
 
     for dirpath, dirnames, filenames in os.walk(root):
@@ -139,18 +179,22 @@ def scan_secrets(directory: str) -> List[Finding]:
     if all_hits:
         for hit in all_hits:
             rel = os.path.relpath(hit.file, root)
-            findings.append(Finding(
-                check_name=f"Secret: {hit.label}",
-                severity=Severity.FAIL,
-                description=f"Hardcoded {hit.label} found in source code",
-                detail=f"{rel}:{hit.line_no} — {hit.match}",
-                remediation=hit.remediation,
-            ))
+            findings.append(
+                Finding(
+                    check_name=f"Secret: {hit.label}",
+                    severity=Severity.FAIL,
+                    description=f"Hardcoded {hit.label} found in source code",
+                    detail=f"{rel}:{hit.line_no} — {hit.match}",
+                    remediation=hit.remediation,
+                )
+            )
     else:
-        findings.append(Finding(
-            check_name="Hardcoded Secrets",
-            severity=Severity.PASS,
-            description=f"No hardcoded secrets detected ({files_scanned} files scanned)",
-        ))
+        findings.append(
+            Finding(
+                check_name="Hardcoded Secrets",
+                severity=Severity.PASS,
+                description=f"No hardcoded secrets detected ({files_scanned} files scanned)",
+            )
+        )
 
     return findings

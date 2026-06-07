@@ -4,11 +4,10 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Dict, Tuple
 
 from ..models import Finding, Severity
 
-LANGUAGE_MAP: Dict[str, str] = {
+LANGUAGE_MAP: dict[str, str] = {
     ".py": "python",
     ".pyw": "python",
     ".js": "javascript",
@@ -24,7 +23,7 @@ LANGUAGE_MAP: Dict[str, str] = {
 }
 
 # (pattern, short_name, severity, description, remediation)
-RULES: Dict[str, List[Tuple[str, str, Severity, str, str]]] = {
+RULES: dict[str, list[tuple[str, str, Severity, str, str]]] = {
     "python": [
         (
             r"\beval\s*\(",
@@ -302,7 +301,7 @@ RULES: Dict[str, List[Tuple[str, str, Severity, str, str]]] = {
             "MD5 MessageDigest",
             Severity.WARN,
             "MD5 is cryptographically broken",
-            "Use SHA-256: MessageDigest.getInstance(\"SHA-256\").",
+            'Use SHA-256: MessageDigest.getInstance("SHA-256").',
         ),
         (
             r"MessageDigest\.getInstance\s*\(\s*['\"]SHA-1['\"]",
@@ -334,14 +333,23 @@ class DeprecatedHit:
 
 
 SKIP_DIRS = {
-    ".git", "node_modules", "__pycache__", ".tox", ".venv", "venv",
-    "env", "dist", "build", "vendor", ".cache",
+    ".git",
+    "node_modules",
+    "__pycache__",
+    ".tox",
+    ".venv",
+    "venv",
+    "env",
+    "dist",
+    "build",
+    "vendor",
+    ".cache",
 }
 
 MAX_FILE_SIZE = 1 * 1024 * 1024
 
 
-def _scan_file(path: Path, language: str) -> List[DeprecatedHit]:
+def _scan_file(path: Path, language: str) -> list[DeprecatedHit]:
     rules = RULES.get(language, [])
     if not rules:
         return []
@@ -351,7 +359,7 @@ def _scan_file(path: Path, language: str) -> List[DeprecatedHit]:
     except (OSError, PermissionError):
         return []
 
-    hits: List[DeprecatedHit] = []
+    hits: list[DeprecatedHit] = []
     lines = text.splitlines()
     compiled = [(re.compile(p), name, sev, desc, rem) for p, name, sev, desc, rem in rules]
 
@@ -361,22 +369,24 @@ def _scan_file(path: Path, language: str) -> List[DeprecatedHit]:
             continue
         for pattern, name, sev, desc, rem in compiled:
             if pattern.search(line):
-                hits.append(DeprecatedHit(
-                    file=str(path),
-                    line_no=line_no,
-                    language=language,
-                    short_name=name,
-                    severity=sev,
-                    description=desc,
-                    remediation=rem,
-                ))
+                hits.append(
+                    DeprecatedHit(
+                        file=str(path),
+                        line_no=line_no,
+                        language=language,
+                        short_name=name,
+                        severity=sev,
+                        description=desc,
+                        remediation=rem,
+                    )
+                )
     return hits
 
 
-def scan_deprecated_functions(directory: str) -> List[Finding]:
-    findings: List[Finding] = []
+def scan_deprecated_functions(directory: str) -> list[Finding]:
+    findings: list[Finding] = []
     root = Path(directory).resolve()
-    all_hits: List[DeprecatedHit] = []
+    all_hits: list[DeprecatedHit] = []
     files_scanned = 0
 
     for dirpath, dirnames, filenames in os.walk(root):
@@ -398,18 +408,22 @@ def scan_deprecated_functions(directory: str) -> List[Finding]:
     if all_hits:
         for hit in all_hits:
             rel = os.path.relpath(hit.file, root)
-            findings.append(Finding(
-                check_name=f"Deprecated: {hit.short_name}",
-                severity=hit.severity,
-                description=hit.description,
-                detail=f"{rel}:{hit.line_no} [{hit.language}]",
-                remediation=hit.remediation,
-            ))
+            findings.append(
+                Finding(
+                    check_name=f"Deprecated: {hit.short_name}",
+                    severity=hit.severity,
+                    description=hit.description,
+                    detail=f"{rel}:{hit.line_no} [{hit.language}]",
+                    remediation=hit.remediation,
+                )
+            )
     else:
-        findings.append(Finding(
-            check_name="Deprecated Functions",
-            severity=Severity.PASS,
-            description=f"No deprecated or vulnerable function patterns detected ({files_scanned} files scanned)",
-        ))
+        findings.append(
+            Finding(
+                check_name="Deprecated Functions",
+                severity=Severity.PASS,
+                description=f"No deprecated or vulnerable function patterns detected ({files_scanned} files scanned)",
+            )
+        )
 
     return findings
