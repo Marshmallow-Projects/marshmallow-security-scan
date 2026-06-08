@@ -217,5 +217,5 @@ See [ROADMAP.md](ROADMAP.md) for planned features and where the project is headi
 ---
 
 <p align="center">
-  <strong>Powered by <a href="https://marshmallow-projects.github.io">Marshmallow.Projects</a> — Cybersecurity Services</strong>
+  <strong>Powered by <a href="https://github.com/Marshmallow-Projects">Marshmallow.Projects</a> — Cybersecurity Services</strong>
 </p>
